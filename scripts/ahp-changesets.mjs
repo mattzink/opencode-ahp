@@ -40,17 +40,19 @@
  *   node scripts/ahp-changesets.mjs --token <token> \
  *     [--base http://127.0.0.1:8767] [--path /ahp] \
  *     [--channel ahp-session:/lan-changesets] [--provider opencode] \
- *     [--location-dir /tmp/ahp-server/test-project] \
+ *     [--location-dir <repo>/tmp/ahp-server/test-project] \
  *     [--timeout-ms 120000]
  *
  * Exit codes: 0 success · 1 protocol/verification failure · 2 connection
  */
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
-import { join } from "node:path";
+import { join, dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { randomBytes } from "node:crypto";
 import { execFileSync } from "node:child_process";
 
 const TAG = "[ahp-changesets]";
+const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const fail = (code, msg) => {
   console.error(`${TAG} FAIL: ${msg}`);
   process.exit(code);
@@ -68,7 +70,7 @@ const opts = {
   token: arg("--token", null),
   channel: arg("--channel", "ahp-session:/lan-changesets"),
   provider: arg("--provider", "opencode"),
-  locationDir: arg("--location-dir", "/tmp/ahp-server/test-project"),
+  locationDir: arg("--location-dir", join(repoRoot, "tmp", "ahp-server", "test-project")),
   timeoutMs: Number(arg("--timeout-ms", "120000")),
 };
 if (!opts.token) fail(2, "--token is required");

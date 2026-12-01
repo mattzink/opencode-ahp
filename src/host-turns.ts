@@ -1,5 +1,5 @@
 /**
- * Turn lifecycle section (design §8): host-minted turn ids, turn start/claim, and the turn-terminal handoff (steering/queue, changeset + terminal catalog refresh).
+ * Turn lifecycle section: host-minted turn ids, turn start/claim, and the turn-terminal handoff (steering/queue, changeset + terminal catalog refresh).
  */
 
 import { HostTerminals } from "./host-terminals.js";

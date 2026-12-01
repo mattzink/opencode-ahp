@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * opencode-ahp live verification: chat/truncated (state-only truncation,
- * design.md §9).
+ * opencode-ahp live verification: chat/truncated (state-only
+ * truncation).
  *
  * Drives the client-dispatchable `chat/truncated` end to end against a
  * fresh session (a unique channel per run — the assertions are on the

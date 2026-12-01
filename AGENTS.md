@@ -36,11 +36,13 @@ testing: `docs/testing.md`).
   (`.github/workflows/release.yml`) runs on a daily schedule
   (09:00 America/Denver) and on manual trigger; a release guard skips the
   run when nothing has merged since the last release tag. It publishes
-  `1.0.<GITHUB_RUN_NUMBER>` (gaps in run numbers are expected) and creates
-  a tagged GitHub release (`v<version>`) with a short install pointer +
-  the commits since the previous release. `prepublishOnly` runs typecheck
-  + tests as a guard. Do not run `npm publish` from a shell (interactive
-  2FA blocks it; the user's terminal is the only other path).
+  `<major>.<minor>.<n>` — `<n>` one past the highest patch already
+  published under that base on npm, so failed and skipped runs leave no
+  gaps — and creates a tagged GitHub release (`v<version>`) with a short
+  install pointer + the commits since the previous release.
+  `prepublishOnly` runs typecheck + tests as a guard. Do not run
+  `npm publish` from a shell (interactive 2FA blocks it; the user's
+  terminal is the only other path).
 
 ## Critical Patterns
 
@@ -62,6 +64,10 @@ testing: `docs/testing.md`).
   no-token dev mode.
 - **ESM imports require `.js` extensions**: all internal imports use the
   explicit `.js` suffix (TS source references `.js` not `.ts`).
+- **Code comments are self-contained**: source comments must not
+  reference the docs (no `design §N`, no doc file names) — a comment has to make sense at the point of use.
+  If a comment needs the docs to be understood, the
+  explanation belongs in the comment.
 - **AHP wire contract**: protocol behavior is defined by AHP 1.0.0 — when in
   doubt about a method/field, check `node_modules/@microsoft/agent-host-protocol`
   dist and the extracted VS Code AHP client sources (the local path is
@@ -99,12 +105,13 @@ testing: `docs/testing.md`).
   `opencode serve --service` instance (its port and config location are
   recorded in `docs/local.md` if present) is the user's running service.
 - The **LAN test server** (port 4098, AHP 8767, everything under
-  `/tmp/ahp-server/` — isolated XDG homes plus the scaffolded
-  `test-project/` location whose `.opencode/opencode.jsonc` pins this
-  checkout) is brought up by `node scripts/ahp-server.mjs` (testing.md
-  §3.1) and may be reloaded (`POST /api/location/reload`) or restarted
-  (`--restart`) for testing.
-- Scratch state goes under `/tmp/`, never in tracked directories.
+  `tmp/ahp-server/` at the repo root — isolated XDG homes plus the
+  scaffolded `test-project/` location whose `.opencode/opencode.jsonc`
+  pins this checkout) is brought up by `node scripts/ahp-server.mjs`
+  (testing.md §3.1) and may be reloaded (`POST /api/location/reload`) or
+  restarted (`--restart`) for testing.
+- Scratch state goes under the gitignored `tmp/` directory at the repo
+  root, never in tracked directories.
 
 ### Local environment (git-ignored)
 
@@ -113,7 +120,11 @@ testing: `docs/testing.md`).
   section documents what belongs there). If it exists, read it before
   any work that touches live servers, machine-specific values, or local
   reference checkouts, and keep it current when such facts change.
-  Never commit it.
+  Record stable layout and purpose (paths, roles, conventions), not
+  volatile state (a checkout's current branch or fetched tags, live
+  values that change with use) — volatile state goes stale fast and
+  misleads readers who trust it over checking the live system. Never
+  commit it.
 
 ### Architecture constraints
 
@@ -139,6 +150,19 @@ testing: `docs/testing.md`).
   <date>)" note is discovery-log phrasing, not current-state prose.
   A date that is itself the fact (e.g. an upstream release's
   published date) is different and stays.
+- **Machine-specific facts live only in `docs/local.md`.** Personal
+  and dev-environment details — hostnames, ports, deployment flags,
+  absolute paths on a machine (`/home/...`), personal account names,
+  what is currently loaded or configured on a live service, local
+  reference checkouts — never appear in any committed file (docs,
+  README, AGENTS.md, source). Committed text names *roles*, not
+  *instances*: the daily opencode service, the LAN test server, the
+  development machine — with the concrete values pointed at
+  `docs/local.md` if present. Public project facts (the repository
+  path in install commands, the npm package name, a model family used
+  as a behavioral example) are not machine-specific and stay in place.
+  If a learned fact is machine-specific, record it in `docs/local.md`
+  rather than dropping it.
 - [`docs/design.md`](docs/design.md) — the **current** design: use cases,
   architecture, lifecycle, protocol surface, error/recovery/persistence,
   and *why* the code is shaped that way. Behavior, architecture, and

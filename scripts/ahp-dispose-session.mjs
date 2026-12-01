@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * opencode-ahp live verification: `disposeSession` (AHP
- * session-channel command — design.md §6/§7).
+ * opencode-ahp live verification: `disposeSession` (the AHP
+ * session-channel command).
  *
  * The probe disposes AHP sessions through the real server and checks the
  * full teardown, differential (the server may carry sessions from

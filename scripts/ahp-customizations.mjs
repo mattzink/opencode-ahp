@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * opencode-ahp live verification: the session customization catalog
- * (design §7.5) — MCP servers, skills, and server tools in AHP session
+ * opencode-ahp live verification: the session customization catalog —
+ * MCP servers, skills, and server tools in AHP session
  * state (the VS Code Customizations panel surface).
  *
  * Machine-independent: every expectation is cross-checked against the
@@ -26,7 +26,7 @@
  *      TUI/restart resurfacing path): after the root announcement the
  *      session converges on the catalog via the fire-and-forget change
  *      actions (snapshot poll), then DELETE /api/session removes it
- *   4. the MCP TOGGLE (design §7.5): `session/customizationToggled` on
+ *   4. the MCP TOGGLE: `session/customizationToggled` on
  *      `opencode:mcp/<name>` (the panel's enable toggle) disables a
  *      connected server — accepted echo, re-pushed catalog with state
  *      `stopped` + the workspace disable `enablement`, /api/mcp agrees
@@ -367,7 +367,7 @@ try {
     rootNotifications.some((n) => n.method === "root/sessionRemoved" && n.params?.session === extChannel),
   );
 
-  // 4. MCP toggle (design §7.5): the panel's enable toggle
+  // 4. MCP toggle: the panel's enable toggle
   //    (`session/customizationToggled` on `opencode:mcp/<name>`) and the
   //    dedicated control actions must stick — accepted echo + re-pushed
   //    catalog carrying the new state and the workspace disable

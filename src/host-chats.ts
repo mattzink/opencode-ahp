@@ -1,5 +1,5 @@
 /**
- * Chat section (design §7): per-chat runtimes (one AHP chat = one opencode session), `createChat`/`disposeChat`, and the message model/agent selection.
+ * Chat section: per-chat runtimes (one AHP chat = one opencode session), `createChat`/`disposeChat`, and the message model/agent selection.
  */
 
 import { HostClientTools } from "./host-client-tools.js";

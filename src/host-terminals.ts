@@ -1,5 +1,5 @@
 /**
- * Terminal section (design §12). Two kinds of terminal channels:
+ * Terminal section. Two kinds of terminal channels:
  *
  *  - SYNTHETIC (`ahp-terminal:` prefix): read-only renderings of
  *    foreground `shell`-tool executions, host-managed, turn-scoped

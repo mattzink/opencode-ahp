@@ -1,6 +1,6 @@
 /**
  * Path policy tests: the directory allowlist decision logic
- * (`allowedWorkingDirectories`, design §3.3) — pure, with the filesystem
+ * (`allowedWorkingDirectories`) — pure, with the filesystem
  * half (`PathPolicyEnv.resolveExisting`) faked.
  */
 import { describe, expect, it } from "vitest";

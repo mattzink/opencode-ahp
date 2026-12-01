@@ -64,7 +64,7 @@ export interface TerminalStateStore {
    * Replace the held state outright. The one non-reducer transition the
    * host makes: the pty-content trim (the official terminal reducer is
    * append-only and never trims; the host mirrors the VS Code reference
-   * client's rolling-buffer trim — design §12.2).
+   * client's rolling-buffer trim).
    */
   replace(state: TerminalState): TerminalState;
 }

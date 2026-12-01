@@ -1,5 +1,5 @@
 /**
- * Session section (design §7): `createSession`/`disposeSession`/`listSessions`/`resolveSessionConfig`, external session registration (TUI/restart resurfacing, AHP markers, peer-chat re-attach), and record removal.
+ * Session section: `createSession`/`disposeSession`/`listSessions`/`resolveSessionConfig`, external session registration (TUI/restart resurfacing, AHP markers, peer-chat re-attach), and record removal.
  */
 
 import { HostChats } from "./host-chats.js";
@@ -58,7 +58,7 @@ export class HostSessions extends HostChats {
    * `ahp-session:/<suffix>` form or the non-standard `<scheme>:/<suffix>`
    * form (VS Code's legacy addressing and the AHP reference client both
    * send `<provider>:/<uuid>`); it is echoed back verbatim and stays
-   * subscribable through the registry's session-channel set (design §6).
+   * subscribable through the registry's session-channel set.
    *
    * Error codes: -32602 (invalid params, including `workingDirectories`),
    * -32002 (no agent for the requested provider),
@@ -260,7 +260,7 @@ export class HostSessions extends HostChats {
       this.removeRecord(interim);
     }
 
-    // The session customization catalog snapshot (design §7.5): the
+    // The session customization catalog snapshot: the
     // session's own working directory — the location directory for a
     // session without one. Absent (the options never provide one)
     // degrades to no catalog, mirroring the legacy agents-only
@@ -503,7 +503,7 @@ export class HostSessions extends HostChats {
   }
 
   /**
-   * The session customization catalog snapshot (design §7.5): the
+   * The session customization catalog snapshot: the
    * location's agents (their directory container), skills (the
    * sibling directory container), MCP servers (top-level entries),
    * and the server tools (opencode's registry minus the names the
@@ -587,7 +587,7 @@ export class HostSessions extends HostChats {
    *    opencode id (the record).
    */
   private registerExternal(fs: FacadeSession): SessionRecord | undefined {
-    // Subagent children never surface (design §7.2): the single seam for
+    // Subagent children never surface: the single seam for
     // every external-registration path (the event-pump deferral, the
     // listSessions scan) — a skipped record gets no AHP session, no
     // channel, and no root announcement.
@@ -802,14 +802,14 @@ export class HostSessions extends HostChats {
     this.notifyRoot("root/sessionAdded", { channel: ROOT_CHANNEL, summary: this.sessionSummary(rec) });
     // The catalog snapshot cannot await the facade in this synchronous
     // path — it lands as a fire-and-forget change-action pair after the
-    // announcement (design §7.5).
+    // announcement.
     void this.syncExternalCatalog(rec);
     return rec;
   }
 
   /**
    * Fire-and-forget catalog application for an externally-registered
-   * session (design §7.5): snapshot the catalog, then apply
+   * session: snapshot the catalog, then apply
    * `session/customizationsChanged` and `session/serverToolsChanged`
    * (both full-replacement) to the LIVE store through `publish` —
    * a client that subscribed in the meantime holds a snapshot without

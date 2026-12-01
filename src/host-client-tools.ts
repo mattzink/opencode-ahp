@@ -1,5 +1,5 @@
 /**
- * Client-tool section (design §10): tool-call ready/tracking state, the location-global tool union sync, and the `execute` bridge (public — called from the plugin registration in index.ts).
+ * Client-tool section: tool-call ready/tracking state, the location-global tool union sync, and the `execute` bridge (public — the plugin registration calls it).
  */
 
 import { HostTurns } from "./host-turns.js";

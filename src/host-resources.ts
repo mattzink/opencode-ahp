@@ -1,12 +1,12 @@
 /**
- * Resources section (design §11): the filesystem `resource*` commands the
+ * Resources section: the filesystem `resource*` commands the
  * VS Code folder picker drives — `resourceResolve` (the existence check),
  * `resourceList` (navigating the server's filesystem), and `resourceMkdir`
  * (creating a new project directory). These are token-authenticated and
  * NOT location-confined: by default a client may name any path (matching
  * the VS Code reference agent host, which exposes the whole host
- * filesystem). The optional `allowedWorkingDirectories` option (design
- * §3.3) scopes them to an allowlist of path prefixes.
+ * filesystem). The optional `allowedWorkingDirectories` option scopes
+ * them to an allowlist of path prefixes.
  */
 
 import { HostChangesets } from "./host-changesets.js";

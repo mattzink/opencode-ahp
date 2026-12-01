@@ -3,7 +3,7 @@
  * opencode-ahp live verification: working directories (cross-location
  * sessions) end to end — the surface that makes VS Code "add projects"
  * work: the `resource*` commands the folder picker drives plus
- * `createSession.workingDirectories` (design.md §7.3).
+ * `createSession.workingDirectories`.
  *
  * resource* (root commands; token-authenticated, NOT location-confined):
  *   1. initialize (root subscription)
@@ -54,17 +54,19 @@
  * Usage:
  *   node scripts/ahp-working-dirs.mjs --token <token> \
  *     [--base http://127.0.0.1:8767] [--path /ahp] \
- *     [--scratch /tmp/ahp-server] [--target-dir /tmp/ahp-server/wd-probe] \
+ *     [--scratch <repo>/tmp/ahp-server] [--target-dir <repo>/tmp/ahp-server/wd-probe] \
  *     [--provider opencode] [--timeout-ms 120000]
  *
  * Exit codes: 0 success · 1 protocol/verification failure · 2 connection
  */
 import { rmSync, mkdirSync, writeFileSync, readFileSync, statSync, chmodSync, existsSync } from "node:fs";
-import { join, basename } from "node:path";
+import { join, basename, dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { randomBytes } from "node:crypto";
 import { execFileSync } from "node:child_process";
 
 const TAG = "[ahp-working-dirs]";
+const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const fail = (code, msg) => {
   console.error(`${TAG} FAIL: ${msg}`);
   process.exit(code);
@@ -80,8 +82,8 @@ const opts = {
   base: (arg("--base", "http://127.0.0.1:8767") ?? "").replace(/\/$/, ""),
   path: arg("--path", "/ahp"),
   token: arg("--token", null),
-  scratch: arg("--scratch", "/tmp/ahp-server"),
-  targetDir: arg("--target-dir", "/tmp/ahp-server/wd-probe"),
+  scratch: arg("--scratch", join(repoRoot, "tmp", "ahp-server")),
+  targetDir: arg("--target-dir", join(opts.scratch, "wd-probe")),
   provider: arg("--provider", "opencode"),
   timeoutMs: Number(arg("--timeout-ms", "120000")),
 };

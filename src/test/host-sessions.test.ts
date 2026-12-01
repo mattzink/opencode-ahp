@@ -304,7 +304,7 @@ describe("createSession", () => {
 // VS Code's legacy addressing (hosts predating the vscode.ahpSessionUris
 // capability) and the AHP reference client create sessions under
 // <provider>:/<uuid> instead of ahp-session:/<uuid>. The host accepts
-// the form and echoes the channel back verbatim (design §6).
+// the form and echoes the channel back verbatim.
 
 describe("non-standard (legacy) session channels", () => {
   it("createSession accepts a <provider>:/<uuid> channel and serves it end-to-end", async () => {

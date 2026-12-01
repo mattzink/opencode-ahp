@@ -261,8 +261,8 @@ export interface FacadeTokens {
 }
 
 /**
- * The classified result of one raw opencode V2 event (event capture,
- * design §8.1):
+ * The classified result of one raw opencode V2 event (the event-capture
+ * line reports it):
  *  - `ok` — mapped into the narrow `FacadeEvent` union;
  *  - `dropped` — a known type whose instance carries nothing usable
  *    (`reason` names the missing fields), or a malformed envelope
@@ -284,8 +284,8 @@ export type V2EventOutcome =
  * module stays pure); a fake in unit tests.
  *
  * All methods are async: the catalog, agents, and sessions come from the
- * registry/session read APIs, which the docs guarantee reflect every
- * registration so far, including during plugin setup.
+ * registry/session read APIs, which reflect every registration so far,
+ * including during plugin setup.
  */
 export interface OpencodeFacade {
   /** Live provider/model catalog (`ctx.provider` + `ctx.model`). */
@@ -672,7 +672,7 @@ export function mcpServerState(server: FacadeMcpServer): McpServerState {
  * toggle — the re-push replaces the full customization list).
  * opencode's `mcp.status.changed` event carries only the server name
  * (no state payload) and is not otherwise acted on, so the host
- * re-snapshots per registration rather than live-pushing (futures.md).
+ * re-snapshots per registration rather than live-pushing.
  */
 export function mapMcpServerCustomizations(
   servers: readonly FacadeMcpServer[],
@@ -858,9 +858,9 @@ function missingOf(vals: Record<string, unknown>): string {
 /**
  * Classify a raw opencode V2 event (`{id, type, data}` — the fixture
  * shape) — `mapV2Event` is the thin `ok → event, else null` wrapper
- * over this, and the timestamped capture lines (design §8.1) are
- * formatted from the full outcome. Unknown types classify as
- * `unimplemented` (log-and-continue, as before).
+ * over this, and the timestamped capture lines are formatted from the
+ * full outcome. Unknown types classify as `unimplemented`
+ * (log-and-continue, as before).
  */
 export function mapV2EventRaw(raw: unknown): V2EventOutcome {
   if (!isObj(raw)) return { status: "dropped", type: "?", reason: "not an event envelope" };
@@ -1140,7 +1140,7 @@ export function timeStamp(date: Date): string {
 }
 
 /**
- * One capture line per raw opencode event (design §8.1):
+ * One capture line per raw opencode event:
  *
  *   [opencode-ahp] 19:04:41.520 event ok: session.tool.input.started {"…"}
  *   [opencode-ahp] 19:04:41.525 event dropped (missing: text): session.tool.input.ended {"…"}
@@ -1188,9 +1188,9 @@ export function modelRefString(model?: FacadeModelRef): string | null {
  * `status` starts at `Idle | IsRead` (33) — the session reducer can only
  * move the read/archive/input-needed bits, so the *activity* source of
  * truth is the chat status (synced via `session/chatUpdated`).
- * `customizations` carries the session customization catalog (design
- * §7.5) — the workspace agent directory container, the sibling skills
- * directory container, and the top-level MCP server entries — because
+ * `customizations` carries the session customization catalog — the
+ * workspace agent directory container, the sibling skills directory
+ * container, and the top-level MCP server entries — because
  * VS Code's agent dropdown and Customizations panel read
  * `SessionState.customizations` (root-state customizations are NOT
  * read). `serverTools` carries the host-side tool list (opencode's
@@ -1276,9 +1276,9 @@ export function userMessage(text: string, model?: string, agentUri?: string): Me
 
 /**
  * The system-notification-origin AHP `Message` for a machine-generated
- * turn input — a subagent completion report waking an idle parent
- * (design §8): the turn carries the report text verbatim, but its origin
- * is `systemNotification`, not user input.
+ * turn input — a subagent completion report waking an idle parent: the
+ * turn carries the report text verbatim, but its origin is
+ * `systemNotification`, not user input.
  */
 export function systemNotificationMessage(text: string): Message {
   return { text, origin: { kind: MessageKind.SystemNotification } };

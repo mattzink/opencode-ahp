@@ -1,5 +1,5 @@
 /**
- * Dispatch section (design §9): `dispatchAction` routing for the client-dispatchable actions (turns, steering/queue, tool confirmations, renames, active-client echoes) with write-ahead rejections.
+ * Dispatch section: `dispatchAction` routing for the client-dispatchable actions (turns, steering/queue, tool confirmations, renames, active-client echoes) with write-ahead rejections.
  */
 
 import { HostSessions } from "./host-sessions.js";
@@ -205,7 +205,7 @@ export class HostDispatch extends HostSessions {
   }
 
   /**
-   * MCP-server toggle (design §7.5): the panel's enable toggle
+   * MCP-server toggle: the panel's enable toggle
    * (`session/customizationToggled` on an `opencode:mcp/<name>` id) and
    * the dedicated control actions (`session/mcpServerStartRequested` /
    * `mcpServerStopRequested`) all map to the facade's `setMcpDisabled`

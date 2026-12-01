@@ -23,7 +23,7 @@ const TERMINAL_PREFIX = "ahp-terminal:/";
  * `vscode.ahpSessionUris` capability) and the AHP Swift reference client
  * both create sessions under `<provider>:/<uuid>`. The spec's
  * client-chosen URI is exemplified, not mandated — the host accepts this
- * form and echoes the channel back verbatim (design §6).
+ * form and echoes the channel back verbatim.
  */
 const LEGACY_SESSION_RE = /^([a-z][a-z0-9+.-]*):\/([^/].*)$/i;
 
@@ -73,8 +73,8 @@ export function terminalChannelURI(toolCallId: string): string {
 /**
  * Whether `uri` is a session channel in a form the host accepts: the
  * standard `ahp-session:/<suffix>`, or the non-standard
- * `<scheme>:/<suffix>` form clients use for legacy addressing
- * (design §6). Chat, root, terminal, and changeset URIs never qualify.
+ * `<scheme>:/<suffix>` form clients use for legacy addressing. Chat,
+ * root, terminal, and changeset URIs never qualify.
  */
 export function isSessionChannel(uri: string): boolean {
   const kind = channelKind(uri);

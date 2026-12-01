@@ -1,5 +1,5 @@
 /**
- * Directory allowlist (design §3.3): the optional
+ * Directory allowlist: the optional
  * `allowedWorkingDirectories` option — an allowlist of absolute path
  * prefixes. When configured, client-named paths must resolve under one of
  * the prefixes (after symlink resolution): the

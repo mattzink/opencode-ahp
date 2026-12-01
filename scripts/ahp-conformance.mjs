@@ -5,11 +5,12 @@
  * Runs the official AHP conformance fixtures
  * (microsoft/agent-host-protocol `types/test-cases`) against the
  * `spec/v1.1.0` tag — the corpus matching this repo's strict-pinned
- * `@microsoft/agent-host-protocol@1.1.0`. See docs/testing.md §5.
+ * `@microsoft/agent-host-protocol@1.1.0`.
  *
- * The script works on a throwaway shallow clone in scratch under
- * /tmp/opencode/ — it never touches a local checkout of the AHP repo.
- * Scratch is removed afterwards unless --keep is given.
+ * The script works on a throwaway shallow clone in scratch under the
+ * gitignored `tmp/` directory at the repo root (<repo>/tmp/opencode/) —
+ * it never touches a local checkout of the AHP repo. Scratch is removed
+ * afterwards unless --keep is given.
  *
  * Gates:
  *   1. Fixtures — `tsx --test types/*.test.ts types/version/*.test.ts`
@@ -41,7 +42,7 @@
  * Usage:
  *   node scripts/ahp-conformance.mjs [--tag spec/v1.1.0]
  *     [--repo-url https://github.com/microsoft/agent-host-protocol]
- *     [--dir /tmp/opencode/ahp-conformance] [--keep]
+ *     [--dir <repo>/tmp/opencode/ahp-conformance] [--keep]
  *
  * Exit codes: 0 all gates green · 1 fixture/coverage failure · 2 setup
  * failure (clone / npm ci / generate / installed package missing)
@@ -49,10 +50,12 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
 import fs from "node:fs";
 import path from "node:path";
 
 const TAG = "[ahp-conformance]";
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const fail = (code, msg) => {
   console.error(`${TAG} FAIL: ${msg}`);
   process.exit(code);
@@ -70,7 +73,7 @@ const has = (name) => argv.includes(name);
 const opts = {
   tag: arg("--tag", "spec/v1.1.0"),
   repoUrl: arg("--repo-url", "https://github.com/microsoft/agent-host-protocol"),
-  dir: arg("--dir", "/tmp/opencode/ahp-conformance"),
+  dir: arg("--dir", path.join(repoRoot, "tmp", "opencode", "ahp-conformance")),
   keep: has("--keep"),
 };
 

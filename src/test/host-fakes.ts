@@ -1,6 +1,6 @@
 /**
  * Shared doubles and harness for the host test suites (the test-side
- * counterpart to the host's section split — cf. host.ts): the fake facade
+ * counterpart to the host's section split): the fake facade
  * (sessions, the customization catalog, multi-chat, changesets, resources,
  * client tools, the MCP toggle), the fake pty, the JSON-RPC frame harness
  * over `Host`, and the request/action helpers every suite drives through it.

@@ -121,20 +121,22 @@ Exit codes are uniform: `0` success · `1` protocol/verification failure ·
 
 The tests run against a **separate isolated server** — never the user's
 daily `opencode serve --service` (and its config), which stays
-untouched. All scratch state lives under `/tmp/ahp-server/` (isolated XDG
-homes under `{data,state,cache}`, and the location/project directory at
-`test-project/`).
+untouched. All scratch state lives under the gitignored `tmp/` directory
+at the repo root — the test server tree at `tmp/ahp-server/` (isolated
+XDG homes under `{data,state,cache}`, and the location/project directory
+at `test-project/`).
 
 [`scripts/ahp-server.mjs`](../scripts/ahp-server.mjs) (dependency-free
 Node) brings the whole thing up: it creates the isolated XDG homes and —
 on a fresh scratch tree, never copying previous state — scaffolds the
-location project `/tmp/ahp-server/test-project` (a
+location project `tmp/ahp-server/test-project` (a
 `.opencode/opencode.jsonc` pinning this checkout as a dev plugin with
 `host: 0.0.0.0`, `port: 8767`, a `token` (generated per fresh tree, or
 pinned with `--token`), `allowedOrigins: "*"`, the directory allowlist
-(`allowedWorkingDirectories: [<scratch>, "/home"]` — the scratch tree
-narrowed so the rest of /tmp stays a deny surface for
-`ahp-allowlist.mjs`), event capture on (`logEvents: true` — design.md
+(`allowedWorkingDirectories: [<scratch>, <sibling "ahp-allowlist">]` —
+two directories under the repo `tmp/` directory, narrowed so their
+parent stays a deny surface for `ahp-allowlist.mjs`), event capture on
+(`logEvents: true` — design.md
 [§8.1](design.md#81-event-capture-logevents)), and
 `experimental.location_idle_timeout: false` (the test location must
 not idle-evict — design.md
@@ -159,7 +161,7 @@ node scripts/ahp-server.mjs --no-boot    # skip the location boot (AHP host stat
 node scripts/ahp-server.mjs --stop       # stop the test server (isolated state is kept)
 ```
 
-Flags: `--port 4098` · `--hostname 0.0.0.0` · `--scratch /tmp/ahp-server`
+Flags: `--port 4098` · `--hostname 0.0.0.0` · `--scratch <repo>/tmp/ahp-server`
 (the whole tree) · `--location-dir` (defaults to
 `<scratch>/test-project`).
 
@@ -179,7 +181,7 @@ Notes:
   [design.md §15.3](design.md#153-location-idle-timeout)), so the test
   location would otherwise idle-evict after 60 minutes.
 - **Event capture is on** (`logEvents: true` in the scaffolded config):
-  `grep "event " /tmp/ahp-server/server.log` shows one timestamped
+  `grep "event " tmp/ahp-server/server.log` shows one timestamped
   `event ok|dropped|unimplemented` line per opencode event the plugin
   saw — use it to attribute turn latency to host vs client vs model
   (design.md [§8.1](design.md#81-event-capture-logevents)). An existing
@@ -234,14 +236,14 @@ snapshot):
    summary):
 
    ```sh
-   OPENCODE_SERVER_PASSWORD=<password> opencode --server http://127.0.0.1:4098 /tmp/ahp-server/test-project
+   OPENCODE_SERVER_PASSWORD=<password> opencode --server http://127.0.0.1:4098 tmp/ahp-server/test-project
    ```
 
 3. **Boot the location via the API**:
 
    ```sh
    curl -g -u "opencode:<password>" \
-     'http://127.0.0.1:4098/api/location?location[directory]=/tmp/ahp-server/test-project'
+     'http://127.0.0.1:4098/api/location?location[directory]=<repo>/tmp/ahp-server/test-project'
    ```
 
 A clean location teardown logs `location teardown — stopping the AHP
@@ -261,14 +263,14 @@ host`.
 | `scripts/ahp-dispose-session.mjs` | `disposeSession` (design.md §6/§7) end to end, differential (tolerates pre-existing sessions): `createSession` (standard + legacy channel forms) → the no-side-effect rejections (chat/root channel -32602, unknown session -32001) → a `createChat` peer backend (differentially visible in `GET /api/session`) → `disposeSession` → `null` + a single `root/sessionRemoved` + the count back to the baseline, the session **and** peer chat channels no longer subscribable, `listSessions` back to the baseline, and **both** opencode backends gone from `GET /api/session` (the multi-chat case) → double-dispose -32001 → the legacy channel answers -32602 (unknown URI) once its record is gone, its backend gone too. Requires the server Basic-auth password (`--pw`). |
 | `scripts/ahp-terminal-probe.mjs` | The pty terminal surface: `initialize` → `createTerminal` (a real shell pty on a client-chosen channel) → the root catalog row → the subscribe snapshot (`isPty`, title, size, directory cwd) → `terminal/input` (a marker command, expecting its output line back through `terminal/data` — the stream is stripped of ANSI/OSC/CSI prompt machinery first) → `terminal/resized` (state tracks it) → `disposeTerminal` (final `terminal/exited`, catalog row drops). |
 | `scripts/ahp-working-dirs.mjs` | Working directories (cross-location sessions) end to end — the surface VS Code's "add projects" drives: the `resource*` commands the folder picker uses (`resourceMkdir` creating the target itself, `resourceResolve` file/directory/symlink metadata + the not-found and non-file-URI errors, a permission probe skipped as root, `resourceList` exact sorted entries + the not-a-directory error), `createSession.workingDirectories` (trailing-slash strip, the `sessionAdded` summary + session-state `workingDirectories` + directory customization, `listSessions`, malformed-URI rejection), changeset confinement to the target's own git repo (the pre-turn before-ref is the **target's** HEAD — the decisive cross-location assertion —, `resourceRead` confined to the session's directory, the before-snapshot content), and the terminal session claim (an out-of-bounds cwd clamped to the session's own directory, verified with `pwd` through the pty stream). The target is script-owned scratch: it is removed and recreated on every run. |
-| `scripts/ahp-allowlist.mjs` | The directory allowlist (`allowedWorkingDirectories`) end to end (design.md §3.3) — the test server's scaffolded config pins the allowlist to `[<scratch>, "/home"]`: the positive controls (listing and `resourceMkdir` under the scratch prefix, `createSession` under a prefix with the `sessionAdded` summary carrying the target, and a session without `workingDirectories` still running in the plugin's own location), the flat -32009 for every gated surface outside the prefixes (`resourceList` /etc, `resourceResolve` /etc/hostname, `resourceList` the scratch prefix's own parent /tmp, and `createSession` for both an existing and a missing target — the same message throughout, no existence oracle), and the symlink semantics (a link under a prefix pointing outside is denied because the resolved form is checked; a link that stays inside passes). The probe tree and symlinks are script-owned scratch: removed at the start of every run. |
+| `scripts/ahp-allowlist.mjs` | The directory allowlist (`allowedWorkingDirectories`) end to end (design.md §3.3) — the test server's scaffolded config pins the allowlist to two sibling directories under the repo `tmp/` directory (`[<scratch>, <sibling "ahp-allowlist">]`): the positive controls (listing under both prefixes, `resourceMkdir` under the scratch prefix, `createSession` under a prefix with the `sessionAdded` summary carrying the target, and a session without `workingDirectories` still running in the plugin's own location), the flat -32009 for every gated surface outside the prefixes (`resourceList` /etc, `resourceResolve` /etc/hostname, `resourceList` the prefixes' own parent (the repo `tmp/` directory), and `createSession` for both an existing and a missing target — the same message throughout, no existence oracle), and the symlink semantics (a link under a prefix pointing outside is denied because the resolved form is checked; a link that stays inside passes). The probe tree, the second prefix, and the symlinks are script-owned scratch: removed at the start of every run. |
 | `scripts/capture-events.mjs` | Offline fixture capture (no AHP involved): boots a scratch location, opens the server's SSE event stream, runs one small tool-using prompt, and records every V2Event envelope to `src/test/fixtures/events.jsonl` for the unit suites ([§1](#1-unit-tests-vitest)). |
 
 Usage (the token is the one from the project config):
 
 ```sh
 TOKEN=$(sed -n 's/.*"token": "\([^"]*\)".*/\1/p' \
-  /tmp/ahp-server/test-project/.opencode/opencode.jsonc)
+  tmp/ahp-server/test-project/.opencode/opencode.jsonc)
 # PW = the Basic-auth password scripts/ahp-server.mjs printed (a reused
 # server's password comes from its process environment).
 
@@ -276,16 +278,16 @@ node scripts/ahp-client.mjs  --token "$TOKEN" --base http://127.0.0.1:8767   # l
 node scripts/ahp-client.mjs  --token "$TOKEN" --base http://127.0.0.1:8767 --probe
 node scripts/ahp-turn-lifecycle.mjs --token "$TOKEN" --base http://127.0.0.1:8767
 node scripts/ahp-changesets.mjs  --token "$TOKEN" --base http://127.0.0.1:8767 \
-  --location-dir /tmp/ahp-server/test-project
+  --location-dir tmp/ahp-server/test-project
 node scripts/ahp-client-tools.mjs --token "$TOKEN" --base http://127.0.0.1:8767
 node scripts/ahp-customizations.mjs --token "$TOKEN" --pw "$PW" --base http://127.0.0.1:8767
 node scripts/ahp-multi-chat.mjs  --token "$TOKEN" --base http://127.0.0.1:8767
 node scripts/ahp-truncated.mjs   --token "$TOKEN" --base http://127.0.0.1:8767
 node scripts/ahp-dispose-session.mjs --token "$TOKEN" --pw "$PW" --base http://127.0.0.1:8767
 node scripts/ahp-terminal-probe.mjs --token "$TOKEN" --base http://127.0.0.1:8767 \
-  --project-dir /tmp/ahp-server/test-project
+  --project-dir tmp/ahp-server/test-project
 node scripts/ahp-working-dirs.mjs --token "$TOKEN" --base http://127.0.0.1:8767 \
-  --target-dir /tmp/ahp-server/wd-probe
+  --target-dir tmp/ahp-server/wd-probe
 node scripts/ahp-allowlist.mjs --token "$TOKEN" --base http://127.0.0.1:8767
 ```
 
@@ -360,7 +362,7 @@ Nothing is installed on PC B — VS Code ships the AHP client.
 
 - `node scripts/ahp-server.mjs --stop` (or Ctrl-C in a `--foreground`
   serve terminal).
-- `rm -rf /tmp/ahp-server` (isolated state, including the scaffolded
+- `rm -rf tmp/ahp-server` (isolated state, including the scaffolded
   `test-project/`).
 
 ---
@@ -433,7 +435,7 @@ layers, not by the corpus.
 
 `node scripts/ahp-conformance.mjs` runs the whole pass. It shallow-clones
 the AHP repo at the `spec/v1.1.0` tag into a throwaway scratch copy under
-`/tmp/opencode/ahp-conformance/` (any local reference checkout is never
+`tmp/opencode/ahp-conformance/` (any local reference checkout is never
 touched), installs the repo's dependencies, runs the four gates, and
 removes the scratch on exit:
 

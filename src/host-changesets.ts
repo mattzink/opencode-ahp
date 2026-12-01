@@ -1,5 +1,5 @@
 /**
- * Changesets section (design §11): turn before/after file capture, changeset recomputation, `resourceRead`, and the `discard-changes` operation.
+ * Changesets section: turn before/after file capture, changeset recomputation, `resourceRead`, and the `discard-changes` operation.
  */
 
 import { HostBase } from "./host-base.js";

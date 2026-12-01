@@ -1,17 +1,19 @@
 #!/usr/bin/env node
 /**
- * opencode-ahp LAN test server lifecycle (testing.md §3.1).
+ * opencode-ahp LAN test server lifecycle.
  *
  * Brings up the isolated test server that the live-verification scripts
  * (and the two-machine walkthrough) run against: an `opencode serve` on
- * :4098 with isolated XDG homes under /tmp/ahp-server/{data,state,cache},
- * serving the location /tmp/ahp-server/test-project. On a fresh scratch
- * dir it scaffolds that project itself (nothing is ever copied over):
+ * :4098 with isolated XDG homes under the gitignored `tmp/` directory at
+ * the repo root (default scratch `<repo>/tmp/ahp-server`, homes under
+ * {data,state,cache}), serving the location
+ * `<repo>/tmp/ahp-server/test-project`. On a fresh scratch dir it
+ * scaffolds that project itself (nothing is ever copied over):
  * .opencode/opencode.jsonc pinning this repo as a dev plugin with the AHP
  * host on 0.0.0.0:8767, an AHP token (random per fresh tree, or pinned
  * with --token), event capture on (logEvents), and
  * experimental.location_idle_timeout: false (a plugin cannot stop the
- * idle sweep — design.md §15.3 — so the test location must not
+ * idle sweep — so the test location must not
  * idle-evict), a .gitignore, `git init`, and an initial commit
  * of the scaffold so the working tree starts clean. By default it
  * also boots
@@ -29,8 +31,8 @@
  *
  * Usage:
  *   node scripts/ahp-server.mjs [--port 4098] [--hostname 0.0.0.0]
- *     [--location-dir /tmp/ahp-server/test-project]
- *     [--scratch /tmp/ahp-server] [--token <value>]
+ *     [--location-dir <repo>/tmp/ahp-server/test-project]
+ *     [--scratch <repo>/tmp/ahp-server] [--token <value>]
  *     [--foreground] [--restart] [--stop] [--no-boot]
  *
  *   --location-dir defaults to <scratch>/test-project (pass --scratch to
@@ -46,7 +48,7 @@
  *                 with the server
  *                 left running detached.
  *   --foreground  same, but stays attached and tees the server log to this
- *                 console; Ctrl-C stops the server (the §3.1 flow).
+ *                 console; Ctrl-C stops the server.
  *   --restart     stop the running test server first, then start fresh.
  *   --stop        stop the running test server (refuses non-test processes;
  *                 isolated state is kept), exit 0.
@@ -63,6 +65,8 @@ import fs from "node:fs";
 import path from "node:path";
 
 const TAG = "[ahp-server]";
+// This repo — the script lives in <repo>/scripts/, the plugin pin is the repo root.
+const repoRoot = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const fail = (code, msg) => {
   console.error(`${TAG} FAIL: ${msg}`);
   process.exit(code);
@@ -80,7 +84,7 @@ const has = (name) => argv.includes(name);
 const opts = {
   port: Number(arg("--port", "4098")),
   hostname: arg("--hostname", "0.0.0.0"),
-  scratch: arg("--scratch", "/tmp/ahp-server"),
+  scratch: arg("--scratch", path.join(repoRoot, "tmp", "ahp-server")),
   locationDir: null, // resolved below: <scratch>/test-project unless --location-dir
   token: null, // resolved below: --token value, or random per fresh scaffold
   foreground: has("--foreground"),
@@ -138,9 +142,6 @@ function isTestServer(pid) {
   return xdg !== null && xdg.startsWith(opts.scratch);
 }
 
-/** This repo — the script lives in <repo>/scripts/, the plugin pin is the repo root. */
-const repoRoot = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
-
 /**
  * Scaffold the location project on a fresh scratch tree — only when the
  * location config is missing (an existing project is left untouched, git
@@ -150,12 +151,12 @@ const repoRoot = path.resolve(path.dirname(new URL(import.meta.url).pathname), "
  * (logEvents — the server log gets a timestamped event
  * ok/dropped/unimplemented line per opencode event), and
  * experimental.location_idle_timeout: false (a plugin cannot stop the
- * idle sweep — design.md §15.3 — so the test location must not
+ * idle sweep — so the test location must not
  * idle-evict), a .gitignore (keeps .opencode/ out of the git status the
  * changeset surface reads),
  * `git init`, and an initial commit of whatever is uncommitted — the
  * changeset surface reads git status, so the tree must start clean (the
- * notes.txt baseline stays with scripts/ahp-changesets.mjs). Nothing is
+ * notes.txt baseline stays with the changeset probe). Nothing is
  * ever copied over from a previous tree.
  */
 function ensureLocation() {
@@ -165,6 +166,11 @@ function ensureLocation() {
   // R4: a non-loopback bind requires an explicit token. Fresh trees get a
   // random one; --token pins a stable value for the PC B URL.
   const ahpToken = opts.token ?? randomBytes(30).toString("base64url");
+  // The directory allowlist under live test: two
+  // sibling directories — the scratch tree and the allowlist probe dir
+  // (a sibling of wherever the scratch root sits) — narrowed on purpose
+  // so the prefixes' parent stays a deny surface.
+  const allowPrefixes = [opts.scratch, path.join(path.dirname(opts.scratch), "ahp-allowlist")];
   fs.writeFileSync(
     configPath,
     `{
@@ -172,23 +178,20 @@ function ensureLocation() {
   "plugins": [
     {
       // LAN test — dev checkout, AHP host on 0.0.0.0:8767, event capture
-      // on (testing.md §3.1).
+      // on.
       "package": ${JSON.stringify(repoRoot)},
       "options": {
         "host": "0.0.0.0",
         "port": 8767,
         "token": ${JSON.stringify(ahpToken)},
         "allowedOrigins": "*",
-        // The directory allowlist under live test (ahp-allowlist.mjs):
-        // the scratch tree (so the rest of /tmp stays a deny surface)
-        // plus /home.
-        "allowedWorkingDirectories": [${JSON.stringify(opts.scratch)}, "/home"],
+        "allowedWorkingDirectories": [${allowPrefixes.map((p) => JSON.stringify(p)).join(", ")}],
         "logEvents": true
       }
     }
   ],
   "experimental": {
-    // a plugin cannot stop the idle sweep (design.md §15.3) — keep the
+    // a plugin cannot stop the idle sweep — keep the
     // test location loaded
     "location_idle_timeout": false
   }
@@ -302,7 +305,7 @@ async function stopServer() {
     }
     await sleep(500);
   }
-  console.log(`${TAG} stopped. Isolated state kept under ${opts.scratch} (rm -rf it to wipe — testing.md §4.4).`);
+  console.log(`${TAG} stopped. Isolated state kept under ${opts.scratch} (rm -rf it to wipe).`);
 }
 
 if (opts.stop) {

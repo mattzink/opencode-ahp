@@ -75,7 +75,7 @@ export interface ChatRuntime {
    * The most recent `session.inbox.enqueued` (external/TUI prompt
    * tracking). `subagent` marks a synthetic completion report — a
    * report-driven orphan turn originates its message as a system
-   * notification, not user input (design §8).
+   * notification, not user input.
    */
   lastInbox: { text: string; delivery: string; subagent?: true } | null;
   // ── changesets ────────────────────────────────────────────────
@@ -192,7 +192,7 @@ export interface SyntheticTerminalRecord extends TerminalRecordBase {
 
 /**
  * An interactive pseudoterminal shell spawned for a client via
- * `createTerminal` (design §12.2): a client-chosen channel URI, a real
+ * `createTerminal`: a client-chosen channel URI, a real
  * shell process in a resolved working directory, and a lifecycle of its
  * own (input/resize to the process, claim/title/clear through the
  * official reducer). Listed in the root catalog while the record is
@@ -240,8 +240,8 @@ export interface HostOptions {
    */
   spawnPty?: SpawnPty;
   /**
-   * The directory allowlist (the `allowedWorkingDirectories` option,
-   * design §3.3): undefined → unrestricted. When restricted, a
+   * The directory allowlist (the `allowedWorkingDirectories` option):
+   * undefined → unrestricted. When restricted, a
    * client-named path must resolve under one of the prefixes (after
    * symlink resolution) — the `createSession.workingDirectories` target
    * and the unconfined `resource*` commands; a denial is a flat -32009.

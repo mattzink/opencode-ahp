@@ -12,7 +12,7 @@
  *
  * Usage:
  *   node scripts/capture-events.mjs --server http://127.0.0.1:4097 \
- *     [--project /tmp/opencode/ahp-scratch/project] \
+ *     [--project <repo>/tmp/opencode/ahp-scratch/project] \
  *     [--model providerID/modelID] [--prompt "…"] \
  *     [--out src/test/fixtures/events.jsonl] [--timeout-ms 120000]
  *
@@ -20,9 +20,11 @@
  * 2 timeout without a terminal event (the fixture is still written)
  */
 import { mkdirSync, writeFileSync } from "node:fs";
-import { dirname } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const TAG = "[capture]";
+const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const fail = (code, msg) => {
   console.error(`${TAG} FAIL: ${msg}`);
   process.exit(code);
@@ -35,7 +37,7 @@ const arg = (name, dflt) => {
 };
 
 const server = (arg("--server", "http://127.0.0.1:4097") ?? "").replace(/\/$/, "");
-const project = arg("--project", "/tmp/opencode/ahp-scratch/project");
+const project = arg("--project", join(repoRoot, "tmp", "opencode", "ahp-scratch", "project"));
 const modelRef = arg("--model", null); // "providerID/modelID"
 const promptText = arg(
   "--prompt",

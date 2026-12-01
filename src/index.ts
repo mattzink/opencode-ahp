@@ -312,7 +312,7 @@ function isEnoent(err: unknown): boolean {
 }
 
 /**
- * The allowlist's `PathPolicyEnv` (design §3.3): canonicalize the
+ * The allowlist's `PathPolicyEnv`: canonicalize the
  * symlinks of the EXISTING prefix portion of `p` — walk up to the deepest
  * existing ancestor, realpath it, re-append the missing tail (the result
  * may not yet exist; the tail is never created). This is what keeps a
@@ -520,9 +520,9 @@ async function countLines(absPath: string): Promise<number> {
  * registry read APIs: `ctx.provider.list()` (provider metadata incl.
  * `activation`) joined with `ctx.model.list()` (the materialized model
  * infos), and `ctx.agent.list()` (opencode's agents, incl. built-in
- * Build/Plan and user-defined ones). The v2 plugin docs guarantee
- * registry reads reflect every registration so far — including during
- * plugin setup — so no setup-time race.
+ * Build/Plan and user-defined ones). Registry reads reflect every
+ * registration so far — including during plugin setup — so no setup-time
+ * race.
  *
  * The session surface covers create/list/get, prompt with `delivery`
  * (steer|queue), switchModel/switchAgent, interrupt, update (rename),
@@ -534,8 +534,8 @@ async function countLines(absPath: string): Promise<number> {
  * `new Host(...)` returns (the `listener` closure pattern).
  *
  * `logEvent`: the timestamped event-capture sink (the `logEvents`
- * option, design §8.1) — one line per raw opencode event, or null when
- * capture is off.
+ * option) — one line per raw opencode event, or null when capture is
+ * off.
  */
 type HostRef = { current: Host | null };
 
@@ -763,12 +763,11 @@ function implementFacade(
       });
     },
     /**
-     * The mapped event stream (bridge.ts `mapV2EventRaw` is the only
-     * place that knows the raw wire shape). With the `logEvents` option
-     * on, every event is first written as a timestamped capture line
-     * (ok / dropped with reason / unimplemented, design §8.1); only
-     * `ok` events are yielded. Ends without error when the host's pump
-     * signal aborts (teardown).
+     * The mapped event stream (bridge.ts `mapV2EventRaw` is the only place that
+     * knows the raw wire shape). With the `logEvents` option on, every
+     * event is first written as a timestamped capture line (ok / dropped
+     * with reason / unimplemented); only `ok` events are yielded. Ends
+     * without error when the host's pump signal aborts (teardown).
      */
     async *events(signal: AbortSignal) {
       for await (const event of ctx.event.subscribe({ signal })) {
@@ -991,8 +990,8 @@ export default Plugin.define({
       return; // R2: the opencode server stays up without AHP
     }
 
-    // 2b. Directory allowlist (the `allowedWorkingDirectories` option,
-    // design §3.3): resolve the prefixes (lexically normalized, and
+    // 2b. Directory allowlist (the `allowedWorkingDirectories` option):
+    // resolve the prefixes (lexically normalized, and
     // symlink-canonicalized when they exist). A non-absolute entry or an
     // existing-but-undecidable prefix is a configuration error: fail
     // closed (AHP off) rather than run unrestricted.
@@ -1076,7 +1075,7 @@ export default Plugin.define({
       cleanupHost = () => {
         // Kill the pty terminals before the listener stops — their final
         // terminal/exited actions still reach subscribers while it is up.
-        // Per-step guards (design §13.4): a failing step is logged and
+        // Per-step guards: a failing step is logged and
         // must not skip the later ones — skipping the pump abort leaves
         // the ctx.event.subscribe iteration running.
         try {
@@ -1108,8 +1107,8 @@ export default Plugin.define({
     // 5. Cleanup: stop the pump (aborts the event subscription) and stop
     //    the listener, dropping every client connection. Logged because a
     //    torn-down listener with no log line is otherwise undiagnosable.
-    // Teardown runs as a finalizer in the location's activation scope
-    // (design §13.4): every step is individually guarded, and the
+    // Teardown runs as a finalizer in the location's activation scope:
+    // every step is individually guarded, and the
     // listener stop — the step that releases the port — runs
     // unconditionally and last, so an earlier failure can neither skip it
     // nor throw out of the finalizer.

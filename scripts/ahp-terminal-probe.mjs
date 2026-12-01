@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * opencode-ahp live pty terminal probe (testing.md §3.2).
+ * opencode-ahp live pty terminal probe.
  *
  * Exercises the interactive terminal surface end-to-end against the LAN
  * test server: initialize → createTerminal (spawn a real shell pty) →
@@ -13,7 +13,7 @@
  * Usage:
  *   node scripts/ahp-terminal-probe.mjs --token <token> \
  *     [--base http://127.0.0.1:8767] [--path /ahp] \
- *     [--project-dir /tmp/ahp-server/test-project] [--timeout-ms 10000]
+ *     [--project-dir <repo>/tmp/ahp-server/test-project] [--timeout-ms 10000]
  *
  * Exit codes: 0 all checks passed · 1 protocol failure · 2 connection failure
  */

@@ -1,5 +1,5 @@
 /**
- * RPC section (design §4, §13): JSON-RPC frame handling, routing, the initialize/reconnect/subscribe handshake, and snapshot serving.
+ * RPC section: JSON-RPC frame handling, routing, the initialize/reconnect/subscribe handshake, and snapshot serving.
  */
 
 import { HostEvents } from "./host-events.js";

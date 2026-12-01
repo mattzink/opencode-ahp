@@ -86,14 +86,30 @@ jobs:
       - name: Compute version
         id: version
         if: steps.guard.outputs.released == 'true'
-        # major.minor from package.json (the in-repo base) plus this
-        # workflow's build number, e.g. base 0.1.0 + run 7 -> 0.1.7.
-        # Skipped (no-change) and failed runs consume a build number, so
-        # the sequence may have gaps; each published version is unique
-        # either way.
+        # major.minor from package.json (the in-repo base) plus one past
+        # the highest patch already published under that prefix on npm,
+        # e.g. last published 1.0.7 -> 1.0.8. The patch comes from the
+        # registry, not this workflow's run number, so failed and skipped
+        # runs consume nothing and the published sequence has no gaps;
+        # the registry lookup is also what keeps a queued run from
+        # computing a number a run ahead of it already shipped.
         run: |
           BASE=$(node -p "require('./package.json').version" | cut -d. -f1,2)
-          echo "version=${BASE}.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+          NAME=$(node -p "require('./package.json').name")
+          LAST=$(npm view "$NAME" versions --json 2>/dev/null | node -e '
+            let versions = [];
+            try {
+              const parsed = JSON.parse(require("fs").readFileSync(0, "utf8"));
+              if (Array.isArray(parsed)) versions = parsed;
+            } catch {}
+            const prefix = process.argv[1] + ".";
+            const patches = versions
+              .filter((v) => v.startsWith(prefix))
+              .map((v) => Number(v.slice(prefix.length)))
+              .filter(Number.isInteger);
+            console.log(patches.length === 0 ? 0 : Math.max(...patches));
+          ' "$BASE")
+          echo "version=${BASE}.$((LAST + 1))" >> "$GITHUB_OUTPUT"
 
       - name: Set version
         if: steps.guard.outputs.released == 'true'
@@ -131,10 +147,10 @@ jobs:
             echo "**Install** ([README — Install](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/blob/main/README.md#install)):"
             echo
             echo '```bash'
-            echo "opencode plugin add opencode-ahp"
+            echo "opencode plugin add opencode-ahp@latest"
             echo '```'
             echo
-            echo "or pin this build: \`opencode plugin add opencode-ahp@${VERSION}\`"
+            echo "which auto-updates on opencode ≥ 2.4.0 (a newer build is installed and reloaded without a restart). Or pin this build: \`opencode plugin add opencode-ahp@${VERSION}\`"
             echo
             echo "## Commits"
             git log --no-merges --pretty=format:"- [%h](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/commit/%H) %s (%an)" "$RANGE"

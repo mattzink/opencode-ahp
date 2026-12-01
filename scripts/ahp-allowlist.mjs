@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 /**
  * opencode-ahp live verification: the directory allowlist
- * (`allowedWorkingDirectories`) end to end (design.md §3.3) — against the
+ * (`allowedWorkingDirectories`) end to end — against the
  * LAN test server, whose scaffolded location config pins the allowlist to
- * `[<scratch>, "/home"]` (ahp-server.mjs; scratch defaults to
- * `/tmp/ahp-server` — narrowed on purpose, so the rest of /tmp stays a
- * deny surface).
+ * two sibling directories — `[<scratch>, <sibling "ahp-allowlist">]`
+ * (the test server scaffolds them; scratch defaults to the gitignored
+ * repo `tmp/` directory, `<repo>/tmp/ahp-server` — narrowed on purpose,
+ * so the prefixes' parent stays a deny surface).
  *
  * The allowlist gates the client-named path surfaces:
  *   `createSession.workingDirectories` and the unconfined `resource*`
@@ -14,22 +15,23 @@
  *
  * Checks:
  *   1. initialize (root subscription)
- *   2. positive control: resourceList under a prefix (the scratch tree) →
- *      the exact sorted entries
+ *   2. positive controls: resourceList under each prefix (the scratch
+ *      tree and the sibling probe dir) → the exact sorted entries
  *   3. outside the prefixes → flat -32009 "path is not permitted by host
  *      policy": resourceList file:///etc, resourceResolve
  *      file:///etc/hostname (the SAME message — no existence oracle), and
- *      resourceList file:///tmp (the PARENT of the allowed scratch prefix
- *      — the narrowing assertion)
+ *      resourceList on the PARENT of the allowed prefixes (both prefixes
+ *      sit under it — the narrowing assertion)
  *   4. resourceMkdir outside the prefixes → -32009 + the directory was
  *      NOT created (local probe)
  *   5. symlink escape: a local symlink under a prefix pointing outside
- *      (/tmp/… → /etc) → resourceList -32009 (the RESOLVED form is
- *      checked); a symlink that stays inside → the entries
+ *      (<scratch>/allowlist-escape → /etc) → resourceList -32009 (the
+ *      RESOLVED form is checked); a symlink that stays inside → the
+ *      entries
  *   6. createSession with workingDirectories outside the prefixes (an
- *      existing dir — /etc — and a missing dir outside the scratch prefix
- *      — /tmp/ahp-no-such-dir) → flat -32009 "working directory is not
- *      permitted by host policy", before any location boot
+ *      existing dir — /etc — and a missing dir under the prefixes' parent
+ *      — <parent>/ahp-no-such-dir) → flat -32009 "working directory is
+ *      not permitted by host policy", before any location boot
  *   7. createSession with workingDirectories under a prefix (a fresh
  *      scratch dir, created via resourceMkdir — the positive mkdir
  *      control) → null + root sessionAdded; a session WITHOUT
@@ -44,16 +46,18 @@
  * Usage:
  *   node scripts/ahp-allowlist.mjs --token <token> \
  *     [--base http://127.0.0.1:8767] [--path /ahp] \
-  *     [--provider opencode] \
- *     [--scratch /tmp/ahp-server] [--timeout-ms 120000]
+ *     [--provider opencode] \
+ *     [--scratch <repo>/tmp/ahp-server] [--timeout-ms 120000]
  *
  * Exit codes: 0 success · 1 protocol/verification failure · 2 connection
  */
-import { rmSync, symlinkSync, existsSync } from "node:fs";
-import { join } from "node:path";
+import { rmSync, symlinkSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { join, dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { randomBytes } from "node:crypto";
 
 const TAG = "[ahp-allowlist]";
+const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const fail = (code, msg) => {
   console.error(`${TAG} FAIL: ${msg}`);
   process.exit(code);
@@ -70,7 +74,7 @@ const opts = {
   path: arg("--path", "/ahp"),
   token: arg("--token", null),
   provider: arg("--provider", "opencode"),
-  scratch: arg("--scratch", "/tmp/ahp-server"),
+  scratch: arg("--scratch", join(repoRoot, "tmp", "ahp-server")),
   timeoutMs: Number(arg("--timeout-ms", "120000")),
 };
 if (!opts.token) fail(2, "--token is required");
@@ -78,6 +82,8 @@ if (!opts.token) fail(2, "--token is required");
 const PROBE = join(opts.scratch, "allowlist-probe");
 const LINK_OUT = join(opts.scratch, "allowlist-escape"); // → /etc (must be denied)
 const LINK_IN = join(opts.scratch, "allowlist-inside"); // → the scratch root (must pass)
+const PARENT = dirname(opts.scratch); // parent of the allowed prefixes (must stay denied)
+const SECOND = join(PARENT, "ahp-allowlist"); // the second allowed prefix (sibling of scratch; script-owned)
 const fileUri = (p) => "file://" + p;
 const dirUri = (p) => "file://" + (p.endsWith("/") ? p : p + "/");
 // Unique per run: a session channel is host-unique for the location's
@@ -86,10 +92,10 @@ const dirUri = (p) => "file://" + (p.endsWith("/") ? p : p + "/");
 const sessionURI = "ahp-session:/allowlist-" + randomBytes(4).toString("hex");
 const sessionURI2 = "ahp-session:/allowlist-" + randomBytes(4).toString("hex");
 
-// Script-owned scratch: a fresh probe tree, no stale symlinks (rmSync with
-// recursive+force removes the link itself, never follows it, and ignores
-// missing paths).
-for (const p of [PROBE, LINK_OUT, LINK_IN]) {
+// Script-owned scratch: a fresh probe tree and second prefix, no stale
+// symlinks (rmSync with recursive+force removes the link itself, never
+// follows it, and ignores missing paths).
+for (const p of [PROBE, SECOND, LINK_OUT, LINK_IN]) {
   rmSync(p, { recursive: true, force: true });
 }
 
@@ -195,13 +201,25 @@ try {
   const POLICY_MSG = "path is not permitted by host policy";
   const SESSION_POLICY_MSG = "working directory is not permitted by host policy";
 
-  // 2. Positive control: a listing under a prefix.
+  // 2. Positive control: a listing under a prefix (the scratch tree).
   const list = await request("resourceList", { uri: dirUri(opts.scratch) });
   check(
     "resourceList under a prefix → entries (positive control)",
     list.error === undefined &&
       Array.isArray(list.result?.entries) &&
       list.result.entries.some((e) => e.name === "test-project" && e.type === "directory"),
+  );
+  // 2b. Positive control: the second prefix (a sibling of the scratch
+  //     tree, created here — script-owned, absent at server boot, so the
+  //     policy carries it lexically until it exists).
+  mkdirSync(SECOND, { recursive: true });
+  writeFileSync(join(SECOND, "marker.txt"), "second-prefix\n");
+  const list2 = await request("resourceList", { uri: dirUri(SECOND) });
+  check(
+    "resourceList under the second prefix → entries (positive control)",
+    list2.error === undefined &&
+      Array.isArray(list2.result?.entries) &&
+      list2.result.entries.some((e) => e.name === "marker.txt" && e.type === "file"),
   );
 
   // 3. Outside the prefixes: flat -32009, the same message for every
@@ -217,12 +235,12 @@ try {
     "resourceResolve /etc/hostname → -32009 (same message — no oracle)",
     den2.error?.code === -32009 && den2.error?.message === POLICY_MSG,
   );
-  // The allowlist is narrowed to the scratch tree, not all of /tmp: the
-  // parent of the allowed prefix is denied too (otherwise /tmp/… siblings
-  // would leak).
-  const den3 = await request("resourceList", { uri: dirUri("/tmp") });
+  // The allowlist is narrowed to the two prefixes, not their parent: the
+  // parent is denied too (otherwise siblings next to the prefixes would
+  // leak).
+  const den3 = await request("resourceList", { uri: dirUri(PARENT) });
   check(
-    `resourceList /tmp (parent of the ${opts.scratch} prefix) → -32009`,
+    `resourceList ${PARENT} (parent of the allowed prefixes) → -32009`,
     den3.error?.code === -32009 && den3.error?.message === POLICY_MSG,
     `code=${den3.error?.code} message=${den3.error?.message}`,
   );
@@ -250,8 +268,8 @@ try {
 
   // 6. createSession: working directories outside the prefixes are denied
   //    BEFORE any location boot (both an existing and a missing target —
-  //    the flat message either way; the missing target sits outside the
-  //    scratch prefix, where the policy decides before opencode could
+  //    the flat message either way; the missing target sits under the
+  //    prefixes' parent, where the policy decides before opencode could
   //    answer ENOENT).
   const denSess = await request("createSession", {
     channel: sessionURI,
@@ -266,7 +284,7 @@ try {
   const denSess2 = await request("createSession", {
     channel: sessionURI,
     provider: opts.provider,
-    workingDirectories: [dirUri("/tmp/ahp-no-such-dir")],
+    workingDirectories: [dirUri(join(PARENT, "ahp-no-such-dir"))],
   });
   check(
     "createSession workingDirectories (missing, outside) → same -32009 (no oracle)",

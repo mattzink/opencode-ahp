@@ -36,7 +36,7 @@ export interface Options {
   /** Origin allowlist; the token is always required regardless. */
   allowedOrigins: string[] | "*";
   /**
-   * Directory allowlist — absolute path prefixes (design §3.3). Empty
+   * Directory allowlist — absolute path prefixes. Empty
    * (default) → unrestricted. Non-empty: a client-named path must resolve
    * under one of the prefixes (after symlink resolution) — the
    * `createSession.workingDirectories` target and the unconfined
@@ -52,9 +52,9 @@ export interface Options {
   replayWindow: number;
   /**
    * Timestamped capture of the raw opencode event stream to the server
-   * log — one `event ok|dropped|unimplemented` line per event (design
-   * §8.1). Off by default: a busy turn emits dozens of lines. The LAN
-   * test server script (scripts/ahp-server.mjs) enables it.
+   * log — one `event ok|dropped|unimplemented` line per event. Off by
+   * default: a busy turn emits dozens of lines. The LAN test server
+   * enables it.
    */
   logEvents: boolean;
   /** Advertised in `initialize`. */

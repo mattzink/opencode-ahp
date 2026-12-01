@@ -6,7 +6,7 @@
  * lookup used to attribute the tool-call contributor and route execution.
  *
  * Everything here is a pure function over wire-shaped data: no sockets, no
- * opencode, no timers (house pattern — see the other pure modules).
+ * opencode, no timers.
  */
 import type { ToolDefinition } from "@microsoft/agent-host-protocol";
 
@@ -75,7 +75,7 @@ export function toolUnion(clients: ReadonlyArray<{ tools: readonly ToolDefinitio
   return [...seen.values()];
 }
 
-/** opencode's `normalizedName` (core `tool/runtime.ts`) — the tool id. */
+/** opencode's `normalizedName` — the tool id. */
 export function normalizedName(name: string): string {
   return name.replace(/[^a-zA-Z0-9_-]/g, "_");
 }

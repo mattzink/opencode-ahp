@@ -717,7 +717,7 @@ publish. The consequence lands on client actions that treat an entry's
 `uri` as a file: VS Code's Customizations "Edit Configuration" opens
 the URI through the client's own file service, so from a remote client
 it reads a host-machine path that does not exist on the client (the
-panel reports a file-read error for the test server's `/tmp/…`
+panel reports a file-read error for the test server's `tmp/…`
 directory URI), and even a same-machine read
 would fail, since the URI names a directory, not a file. Per-server
 configuration provenance (a file URI with a range into the defining
@@ -950,7 +950,7 @@ turn is 38). The LAN test server
 ([scripts/ahp-server.mjs](../scripts/ahp-server.mjs),
 [testing.md §3.1](testing.md#31-the-isolated-test-server)) enables it in
 the scaffolded project config, so live verification gets the capture for
-free: `grep "event " /tmp/ahp-server/server.log`.
+free: `grep "event " tmp/ahp-server/server.log`.
 
 ## 9. Client-dispatchable actions
 

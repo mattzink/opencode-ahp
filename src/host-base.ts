@@ -1,5 +1,5 @@
 /**
- * The host core — first link of the section-class chain (host.ts composes the rest): the shared state (socket/client/session/chat/terminal maps, sequencer, root store, channel registry), the constructor, and the publish/notify plumbing every section builds on. Section classes may only call members declared at or below them in the chain.
+ * The host core — first link of the section-class chain (the top-level Host class composes the rest): the shared state (socket/client/session/chat/terminal maps, sequencer, root store, channel registry), the constructor, and the publish/notify plumbing every section builds on. Section classes may only call members declared at or below them in the chain.
  */
 
 import { ActionType, ChangesetStatus, ActionEnvelope, ActionOrigin, ChatAction, ChatSummary, ChangesetAction, RootAction, SessionAction, SessionSummary, StateAction, TerminalAction } from "@microsoft/agent-host-protocol";

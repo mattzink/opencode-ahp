@@ -1,5 +1,5 @@
 /**
- * Event pump section (design §8): the opencode event → AHP action translation (streaming, tool-call lifecycle, permissions, usage, terminals, client-tool handoff) and pump control.
+ * Event pump section: the opencode event → AHP action translation (streaming, tool-call lifecycle, permissions, usage, terminals, client-tool handoff) and pump control.
  */
 
 import { HostDispatch } from "./host-dispatch.js";
@@ -44,7 +44,7 @@ export class HostEvents extends HostDispatch {
     if (ev.type === "session.created") {
       // Subagent children (a `parentID` in the created event) never
       // surface as AHP sessions — skip them before the deferral so no
-      // grace timer or existence fetch runs for them (design §7.2).
+      // grace timer or existence fetch runs for them.
       if (ev.parentID !== undefined) return;
       // Every live chat has its own opencode session, so a
       // created event for an already-bound id is ours (a createChat
@@ -103,7 +103,7 @@ export class HostEvents extends HostDispatch {
         // subagent completion report waking an idle parent is
         // machine-generated input, not a user prompt — the turn message
         // carries the report text verbatim under a system-notification
-        // origin (design §8).
+        // origin.
         const inbox = chat.lastInbox;
         this.startTurn(
           chat,

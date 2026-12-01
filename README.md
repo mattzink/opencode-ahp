@@ -81,6 +81,7 @@ path (which would double-load it).
 
 ```sh
 opencode plugin add opencode-ahp
+opencode plugin add opencode-ahp@latest   # auto-updating
 # or from git:
 opencode plugin add github:mattzink/opencode-ahp
 ```
@@ -93,12 +94,21 @@ form — and keep it the only entry for this plugin:
 { "plugins": [{ "package": "opencode-ahp", "options": { "token": "…" } }] }
 ```
 
-Installed copies don't auto-update. To update:
+**Keeping up to date.** An `opencode-ahp@latest` entry (or a version
+range such as `opencode-ahp@^1.0.0`) updates itself on opencode ≥
+2.4.0: the runtime checks for a newer match at startup and every 24
+hours, and installs and reloads it without a restart; if a new version
+fails to load, the previous one keeps running. A bare `opencode-ahp`
+entry (what `opencode plugin add opencode-ahp` writes) is checked and
+reported, but not installed — to move it:
 
 ```sh
 opencode plugin update opencode-ahp
 opencode service restart
 ```
+
+Pinned entries (e.g. `opencode-ahp@1.0.42`) are skipped by updates by
+design — change the version in config to move them.
 
 **Dev (local checkout):**
 
@@ -354,11 +364,12 @@ releases — a push to `main` no longer publishes on its own, so merged PRs
 Each run first guards on commits since the last release tag and skips if
 there are none; a published build is `npm publish`ed and tagged
 `v<version>` as a GitHub release listing the commits since the previous
-one. The version is computed as `<major>.<minor>.<run-number>` — run
-numbers are consumed by skipped runs too, so the sequence has gaps — via
-**npm trusted publishing (OIDC)** — no npm token or repo secret is stored
-(one-time setup: npmjs.com → package → *Package settings* → *Trusted
-publishers* → this workflow).
+one. The version is `<major>.<minor>.<n>` — `<n>` one past the highest
+patch already published under that base on npm (e.g. last published
+`1.0.7` → `1.0.8`), so failed and skipped runs consume nothing and the
+sequence has no gaps — via **npm trusted publishing (OIDC)** — no npm
+token or repo secret is stored (one-time setup: npmjs.com → package →
+*Package settings* → *Trusted publishers* → this workflow).
 
 ## Documentation
 
