@@ -828,7 +828,7 @@ export function mapCatalog(
       models,
       // Multi-chat: advertise plain multipleChats.
       // No `fork`/`sideChat` sub-caps — the opencode plugin surface has
-      // no fork API in 2.2.6, so conformant clients (VS Code gates its
+      // no fork API (2.4.3), so conformant clients (VS Code gates its
       // UI on these) will never attempt the unsupported source forms.
       // No `multipleWorkingDirectories` either (a location is one dir).
       capabilities: { multipleChats: {} },

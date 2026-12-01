@@ -142,7 +142,7 @@ jobs:
             RANGE="${GITHUB_SHA}~1..${GITHUB_SHA}"
           fi
           {
-            echo "opencode-ahp \`${VERSION}\` — AHP 1.0.0 host for opencode v2, published to npm."
+            echo "opencode-ahp \`${VERSION}\` — AHP host for opencode v2, published to npm."
             echo
             echo "**Install** ([README — Install](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/blob/main/README.md#install)):"
             echo

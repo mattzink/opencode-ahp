@@ -1048,7 +1048,12 @@ with `requiresResultConfirmation`, holds the result until
 `chat/toolCallResultConfirmed` (a `toolConfirmation` request replaces the
 execution request under the same id and raises the session's
 `InputNeeded` status; deny settles the waiter with an error). An
-aborted turn settles the invocation with a cancellation error.
+aborted turn settles the invocation with a cancellation error. The
+bridge reads `context.signal`, which opts the tool into opencode's
+cooperative stop: on a user stop the signal aborts and the bridge's
+immediate cancellation throw is reported as the call's result, so the
+in-flight client tool call ends as a settled cancelled error rather
+than an interrupted part.
 
 ### 10.3 Permission bypass
 

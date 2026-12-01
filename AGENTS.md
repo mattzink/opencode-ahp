@@ -5,7 +5,7 @@ This file provides guidance to agents when working in this repository.
 ## Stack
 
 Single-package TypeScript plugin for **opencode v2** that hosts the **Agent
-Host Protocol (AHP) 1.0.0** in-process (`@microsoft/agent-host-protocol`,
+Host Protocol (AHP) 1.1.0** in-process (`@microsoft/agent-host-protocol`,
 strict-pinned — the installed dist is the wire ground truth). House pattern
 (shared with llama-sync): **no build step** — `package.json` `exports` point
 at `./src/index.ts` and opencode (Bun runtime) loads the TS source directly;
@@ -68,7 +68,7 @@ testing: `docs/testing.md`).
   reference the docs (no `design §N`, no doc file names) — a comment has to make sense at the point of use.
   If a comment needs the docs to be understood, the
   explanation belongs in the comment.
-- **AHP wire contract**: protocol behavior is defined by AHP 1.0.0 — when in
+- **AHP wire contract**: protocol behavior is defined by AHP 1.1.0 — when in
   doubt about a method/field, check `node_modules/@microsoft/agent-host-protocol`
   dist and the extracted VS Code AHP client sources (the local path is
   recorded in `docs/local.md` if present), and record the result in the
@@ -135,7 +135,7 @@ testing: `docs/testing.md`).
 - **Transport is token-authenticated `ws://` (local LAN) or native `wss://`
   (TLS-terminated, same listener) for off-LAN** (D3); anything beyond native
   TLS (tunnels, proxies) is operational, not architectural.
-- **AHP stays strict-pinned at 1.0.0.**
+- **AHP stays strict-pinned at 1.1.0.**
 
 ### Documentation updates
 

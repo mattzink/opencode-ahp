@@ -236,7 +236,7 @@ one location. Until opencode gains a multiroot location model, any
 additional working directory would be **metadata-only** for the agent:
 the client could declare it and the host could bookkeep it, but the agent
 would have no tool access to it. That is the request in
-[§4.1](#41-opencode--feature-requests-to-file), item 8.
+[§4.1](#41-opencode--feature-requests-to-file), item 7.
 
 **No client drives it today.** The capability gates all multiroot
 affordances: the VS Code 1.148.0 workbench computes a session's
@@ -294,8 +294,8 @@ a change event). Three gaps, each with a different blocker:
   plugin cannot observe the event at all. Re-pushing `serverTools`
   when an MCP server adds or removes tools needs opencode to put the
   event on the public stream ([§4.1](#41-opencode--feature-requests-to-file),
-  item 9) — or to stabilize the MCP Events draft, which 2.4.1 ships
-  unconditionally ([§4.3](#43-opencode-241--the-delta-the-host-is-compatible-with)).
+  item 8) — or to stabilize the MCP Events draft, which 2.4.1 ships
+  unconditionally ([§4.3](#43-opencode-243--the-delta-the-host-is-compatible-with)).
   AHP has no slot for MCP *resources* either — the
   `Customization` union gained `McpServerCustomization.children`
   (MCP-served skills, SEP-2640) but no resource type — so
@@ -373,7 +373,7 @@ back it.
   at *"1.0 - Early development"* stability in 1.1.0) — **stability, not
   version, is the right frame**. They are in flux, and the host
   implements none of this surface; opencode 2.4.1's own automations
-  system ([§4.3](#43-opencode-241--the-delta-the-host-is-compatible-with))
+  system ([§4.3](#43-opencode-243--the-delta-the-host-is-compatible-with))
   would be the backing for a host bridge, but nothing wires it to AHP
   today.
 - **`ahp-canvas:`** — *"1 - Experimental"*; per-canvas presentation
@@ -542,7 +542,7 @@ The 1.1.0 release (spec changelog `## [1.1.0] — 2026-11-12`):
   round-trips already grew `targets.previousSession` /
   `targets.chat`). The opencode side is no longer the blocker — 2.4.1's
   automations system (`ctx.experimental.automation`,
-  [§4.3](#43-opencode-241--the-delta-the-host-is-compatible-with))
+  [§4.3](#43-opencode-243--the-delta-the-host-is-compatible-with))
   provides the backing; what remains is the host bridge
   ([§2.2](#22-channels)) and a client in the field asking for runs.
 - **Client adoption of `fetchTurns`** — makes
@@ -590,33 +590,27 @@ current `main` where noted.
    the plugin fiber context carries `Location.Service`. Until then
    `experimental.location_idle_timeout: false` is mandatory for an AHP
    location ([design.md §15.3](design.md#153-location-idle-timeout)).
-3. **`session.update` dropping `archived`** — the plugin host's
-   `session.update` forwards only title / metadata / permissions and
-   **silently drops `input.archived`** (v2.4.1 and current dev); HTTP
-   `PATCH /api/session/{id}` accepts `{archived}`. Consequence: a
-   plugin cannot archive a session from the plugin surface — no current
-   product consequence.
-4. **Form reply surface for plugins** (`ctx.form` with `reply` /
+3. **Form reply surface for plugins** (`ctx.form` with `reply` /
    `cancel`) — the load-bearing blocker for elicitation completion
    ([§1.1](#11-elicitation-completion-decision-pending), option (a));
    the Form system is the only way to unblock the `question` tool.
-5. **pty surface for plugins** (`write` / `attach`, or at minimum
+4. **pty surface for plugins** (`write` / `attach`, or at minimum
    `list` / `create` for persistent-pty) — needed **only** for fully
    *interactive* remote terminals ([§1.2](#12-terminals-beyond-the-synthetic-command-terminals),
    option (d)). The read-only mirror (option (b)) does not need it.
-6. **Inbox cancel** — a way to withdraw a pending steer/queue message;
+5. **Inbox cancel** — a way to withdraw a pending steer/queue message;
    unlocks `chat/pendingMessageRemoved` ([§1.4](#14-small-chat-surface-gaps)).
-7. **File-watch subscription** (or a durable file-change event stream)
+6. **File-watch subscription** (or a durable file-change event stream)
    — would back `createResourceWatch` / `ahp-resource-watch:`
    ([§2.1](#21-commands)). Long-term; no current client need.
-8. **Multiroot sessions** — a session/location model that spans several
+7. **Multiroot sessions** — a session/location model that spans several
    checkouts; opencode's `Location.Ref` is a single `directory`
    (v2.4.1) and the agent's tool access is confined to it. Would unlock
    the AHP `multipleWorkingDirectories` capability
    ([§1.5](#15-multiroot-sessions-multipleworkingdirectories)); until
    then any additional working directory would be metadata-only to the
    agent. No client in the field drives it today.
- 9. **`mcp.tools.changed` on the public event stream** — the event
+ 8. **`mcp.tools.changed` on the public event stream** — the event
    exists (ephemeral, `{ server }`) but is absent from the
    `EventManifest.Server` inventory a plugin's event subscription
    delivers (v2.4.1); adding it would let the host re-push
@@ -627,8 +621,8 @@ current `main` where noted.
    flag is removed; the per-server subscription and its
    `experimental.mcp.event` event are on the public inventory) — the
    likely successor to this request;
-   [§4.3](#43-opencode-241--the-delta-the-host-is-compatible-with).
-10. **Per-MCP-server configuration provenance** — the MCP status list
+   [§4.3](#43-opencode-243--the-delta-the-host-is-compatible-with).
+ 9. **Per-MCP-server configuration provenance** — the MCP status list
    a plugin can see is name, title, and status: no config file, no
    key path. The host therefore anchors every `McpServerCustomization`
    at the session's directory URI — provenance of *where the server
@@ -643,9 +637,9 @@ current `main` where noted.
    servers defined in a readable config file.
 
 Impact note: #1 changes the deployment UX (zero-touch boot), #2 removes
-the mandatory config entry (the idle timeout), #4 is the only path to
+the mandatory config entry (the idle timeout), #3 is the only path to
 remote elicitation — the three that change the shape of the product.
-#3 and #5–#10 are on-demand feature unlocks.
+#4 and #5–#9 are on-demand feature unlocks.
 
 ### 4.2 VS Code — upstream requests & watches
 
@@ -697,21 +691,28 @@ behavior (§4).
   elicitations) — each becomes a candidate for host support in the
   priority order of [§2](#2-the-ahp-110-surface-the-host-does-not-implement).
 
-### 4.3 opencode 2.4.1 — the delta the host is compatible with
+### 4.3 opencode 2.4.3 — the delta the host is compatible with
 
-The plugin's `@opencode/plugin` peer floor is `^2.2.6`, so the 2.4.1
-line it now runs against is in range (the published
-`@opencode/plugin@2.4.1` matches the source analyzed here). The
-2.2.6 → 2.4.1 delta is wire-additive for the host: no `ctx.*` member
-was removed or renamed, no manifest event type was removed or reshaped
-(the `EventManifest.Server` diff is additions only), and the
+The plugin pins `@opencode/plugin` strictly at `2.4.3` — the line it
+now runs against, and the published `@opencode/plugin@2.4.3` matches
+the dist analyzed here. The 2.2.6 → 2.4.3 delta is wire-additive for
+the host, with two intentional narrowings the host does not touch:
+`experimental.generate.video` left the plugin context (video jobs are
+server-only) and `ToolContext.cancel` was removed (superseded by the
+cooperative-stop `signal`, below). No other `ctx.*` member was removed
+or renamed, no manifest event type was removed or reshaped (the
+`EventManifest.Server` diff is additions only), and the
 `session.prompt` / `session.update` / `session.create` payload shapes
-are unchanged — at 2.4.1 the plugin host's `session.update` still
-forwards only title / metadata / permissions, so
-[§4.1](#41-opencode--feature-requests-to-file) item 3 still stands.
-The items below are the parts of the delta worth recording — the ones
-with a future host mapping, or an upstream watch — not a per-file
-changelog. Verified against the opencode 2.4.1 source.
+are unchanged — `session.update` gained *behavior*, not shape: the
+plugin host now forwards `archived` instead of dropping it (see
+below). The runtime floor stays 2.2.6: the host uses no version-
+specific surface, and opencode's tool boundary normalizes a plugin's
+`Tool.Error` to its own class when the plugin's copy differs (present
+as of v2.2.6). The items below are the parts of the delta worth
+recording — the ones with a future host mapping, or an upstream watch
+— not a per-file changelog. Verified against the published
+`@opencode/plugin@2.4.3` / `@opencode/client@2.4.3` dists and the
+v2.2.6 / v2.4.3 tags.
 
 - **New `ctx.experimental.automation` namespace.** `create` / `list` /
   `delete`, wired in the plugin host with `Permission.Unattended` —
@@ -728,7 +729,7 @@ changelog. Verified against the opencode 2.4.1 source.
   diagnostic — a warning, not fatal), and the per-server subscription
   plus its `experimental.mcp.event` event are always negotiated. This
   is the likely successor to the `mcp.tools.changed` request
-  ([§4.1](#41-opencode--feature-requests-to-file) item 9; the
+  ([§4.1](#41-opencode--feature-requests-to-file) item 8; the
   MCP-change half of [§1.6](#16-live-re-push-of-the-session-customization-catalog)) —
   the shape is a subscription + event stream rather than a single
   `tools.changed` event, and the event is live-only. No host work until
@@ -769,6 +770,40 @@ changelog. Verified against the opencode 2.4.1 source.
   for a web URL saves the site (scheme + host), not the exact URL.
   Affects automation hook authors, not the host's reply mapping
   ([§1.4](#14-small-chat-surface-gaps)).
+- **Cooperative stop for promise tools (2.3.1).** Reading
+  `ToolContext.signal` opts a tool into cooperative stop: on a user
+  stop the signal aborts and whatever the tool then returns or throws
+  is reported as the call's result; a tool that never reads it, or
+  does not settle soon after the stop, is interrupted (the old
+  `ToolContext.cancel` is gone). The host's client-tool bridge reads
+  `signal` and settles the invocation synchronously on abort
+  (design.md [§10.2](design.md#102-execution)), so a user stop during
+  an in-flight client tool call surfaces the bridge's cancellation
+  throw as the call's result — the bump needed no host change.
+- **`session.update` now forwards `archived` (2.4.3).** The input type
+  always carried the field, but the plugin host silently dropped
+  `input.archived` until 2.4.3. The host still only echoes AHP's
+  archive/read toggles (design.md
+  [§9](design.md#9-client-dispatchable-actions)) — persisting a chat's
+  archive toggle onto its backend session is a candidate host-side
+  mapping, a weak one: opencode unarchives an archived session when a
+  message is sent to it (2.4.2), so the persisted state would flap,
+  and servers below 2.4.3 drop the write silently.
+- **Session `fork` hook (2.3.1) and `experimental.model.resolve` —
+  watches.** The `fork` hook fires when a session is forked, but 2.4.3
+  exposes no client-facing fork API (`session.create` takes no fork
+  input; the `session.forked` event and `SessionInfo.fork` exist
+  without a public trigger), so the `createChat.source` fork/side-chat
+  rejection stands (design.md [§6](design.md#6-command-surface)) — a
+  future fork API would be the unlock for the AHP
+  `multipleChats.fork` / `sideChat` sub-capabilities.
+  `experimental.model.resolve` is a per-request model redirect —
+  `model` starts as the session's or agent's selection and may change
+  to another model from the same provider, including models hidden
+  from the picker (router models such as GitHub Copilot Auto, a 2.3.0
+  feature) — with no host use today: AHP clients pick the catalog
+  model explicitly and the host has no router surface. A candidate if
+  AHP ever adds per-request model routing.
 
 ---
 
